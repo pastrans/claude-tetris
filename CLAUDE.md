@@ -1,0 +1,34 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+Classic Tetris in vanilla JavaScript with Canvas 2D. It has no dependencies, `package.json`, build step, linter or tests. The README and UI text are in Spanish (the panel labels such as `SCORE` and `NEXT` are in English).
+
+## Running
+
+Open `index.html` directly (`start index.html` on Windows), or serve the folder with any static server:
+
+```bash
+npx serve .
+python -m http.server 8000
+```
+
+Changes are verified by playing in the browser.
+
+## Architecture
+
+All logic is in `game.js`, a classic (non-module) script loaded at the end of `<body>`. It looks up DOM elements by id at load time and calls `init()` immediately.
+
+- **State** is a set of module-level `let` variables (`board`, `current`, `next`, `score`, `paused`, ...), all reset in `init()`, which also serves as the restart handler. New state must be reset there too.
+- **Cell values are color indices.** `board` cells hold `0` (empty) or 1–7, and the non-zero numbers inside each `PIECES` matrix are that same index into `COLORS`. `PIECES` and `COLORS` must stay aligned (index 0 is `null` in both), and `randomPiece()` hardcodes the count of 7.
+- **Piece lifecycle:** gravity in `loop()`, `softDrop()` and `hardDrop()` all end in `lockPiece()`, which runs `merge()` → `clearLines()` → `spawn()`. `spawn()` calls `endGame()` if the new piece already collides, so game over can be triggered from inside a `loop()` frame as well as from a key handler.
+- **Rendering:** `loop()` redraws the whole board every frame via `draw()`, so moves only need to mutate state. The HUD and next-piece preview are not part of `draw()`: call `updateHUD()` after changing score, lines or level; `drawNext()` runs from `spawn()`.
+- **Pause and game over** share the single `#overlay` element, toggled through its `hidden` class, and stop the game by cancelling `animId`.
+
+## Coupled values
+
+- Changing `COLS`, `ROWS` or `BLOCK` requires updating the `width`/`height` of `<canvas id="board">` in `index.html` (`COLS × BLOCK` by `ROWS × BLOCK`).
+- Drop speed is set in two places: the initial `dropInterval` in `init()` and the per-level formula in `clearLines()`.
+- The controls are listed in the `keydown` handler, the panel in `index.html`, and the README table.
