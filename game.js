@@ -375,7 +375,10 @@ function init() {
 
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyP' || e.code === 'Escape') {
-    if (!e.repeat) togglePause();
+    if (e.repeat) return;
+    // Escape puede venir de cerrar la lista del selector: no reanudar por sorpresa
+    if (e.code === 'Escape' && e.target === startLevelSelect) resumeBtn.focus();
+    else togglePause();
     return;
   }
   if (paused) {
