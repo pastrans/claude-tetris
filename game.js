@@ -55,6 +55,7 @@ const showControlsBtn = document.getElementById('show-controls-btn');
 const backBtn = document.getElementById('back-btn');
 const startLevelSelect = document.getElementById('start-level');
 const themeBtn = document.getElementById('theme-btn');
+const playBtn = document.getElementById('play-btn');
 
 let gridColor = '#22222e';
 
@@ -72,6 +73,7 @@ function loadTheme() {
 }
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, pendingPowerUps, baseLevel;
+let combo, maxCombo; // fijados consecutivos que eliminan líneas
 
 let startLevel = 1; // preferencia para la próxima partida: init() no la reinicia
 
@@ -205,12 +207,16 @@ function softDrop() {
 }
 
 function lockPiece() {
+  const linesBefore = lines;
   merge();
   clearLines();
   if (current.power) {
     POWER_UPS[current.power].apply();
     clearLines();
   }
+  // antes de spawn(), que puede terminar la partida
+  combo = lines > linesBefore ? combo + 1 : 0;
+  maxCombo = Math.max(maxCombo, combo);
   spawn();
 }
 
@@ -306,6 +312,7 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  showGameOverRecords({ score, lines, level, combo: maxCombo });
 }
 
 function showPauseView(view) {
@@ -351,6 +358,16 @@ function loop(ts) {
   animId = requestAnimationFrame(loop);
 }
 
+// sin partida: gameOver = true bloquea el teclado y la pausa hasta init()
+function showStartScreen() {
+  board = createBoard();
+  gameOver = true;
+  draw();
+  renderStartRecords();
+  startScreen.classList.remove('hidden');
+  playBtn.focus();
+}
+
 function init() {
   board = createBoard();
   score = 0;
@@ -363,6 +380,9 @@ function init() {
   dropAccum = 0;
   lastTime = performance.now();
   pendingPowerUps = 0;
+  combo = 0;
+  maxCombo = 0;
+  closeRecords();
   pressedKeys.clear();
   next = nextPiece();
   spawn();
@@ -416,6 +436,7 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+playBtn.addEventListener('click', init);
 
 resumeBtn.addEventListener('click', togglePause);
 pauseRestartBtn.addEventListener('click', init);
@@ -439,4 +460,4 @@ themeBtn.addEventListener('click', () => {
 
 loadTheme();
 
-init();
+showStartScreen();
