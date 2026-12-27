@@ -28,6 +28,13 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+const POWER_UP_EVERY = 10; // líneas eliminadas entre power-ups
+
+// apply() modifica board; lockPiece() elimina después las líneas que se completen
+const POWER_UPS = {
+  gravity: { color: '#ff4081', icon: '▼', apply: applyGravity },
+};
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -56,7 +63,7 @@ function loadTheme() {
   setTheme(saved === 'light' ? 'light' : 'dark');
 }
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, pendingPowerUps;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -65,7 +72,17 @@ function createBoard() {
 function randomPiece() {
   const type = Math.floor(Math.random() * 7) + 1;
   const shape = PIECES[type].map(row => [...row]);
-  return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+  return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0, power: null };
+}
+
+function nextPiece() {
+  const piece = randomPiece();
+  if (pendingPowerUps > 0) {
+    pendingPowerUps--;
+    const keys = Object.keys(POWER_UPS);
+    piece.power = keys[Math.floor(Math.random() * keys.length)];
+  }
+  return piece;
 }
 
 function collide(shape, ox, oy) {
@@ -109,6 +126,11 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+// un power-up puede completar más de 4 líneas: se puntúan en grupos de 4
+function linePoints(n) {
+  return Math.floor(n / 4) * LINE_SCORES[4] + LINE_SCORES[n % 4];
+}
+
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -120,11 +142,24 @@ function clearLines() {
     }
   }
   if (cleared) {
+    pendingPowerUps += Math.floor((lines + cleared) / POWER_UP_EVERY) - Math.floor(lines / POWER_UP_EVERY);
     lines += cleared;
-    score += (LINE_SCORES[cleared] || 0) * level;
+    score += linePoints(cleared) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
+  }
+}
+
+function applyGravity() {
+  for (let c = 0; c < COLS; c++) {
+    let target = ROWS - 1;
+    for (let r = ROWS - 1; r >= 0; r--) {
+      const cell = board[r][c];
+      if (!cell) continue;
+      board[r][c] = 0;
+      board[target--][c] = cell;
+    }
   }
 }
 
@@ -154,12 +189,16 @@ function softDrop() {
 function lockPiece() {
   merge();
   clearLines();
+  if (current.power) {
+    POWER_UPS[current.power].apply();
+    clearLines();
+  }
   spawn();
 }
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  next = nextPiece();
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -172,16 +211,30 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
-function drawBlock(context, x, y, colorIndex, size, alpha) {
+function drawBlock(context, x, y, colorIndex, size, alpha, power) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  const color = power ? POWER_UPS[power].color : COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
   context.fillStyle = color;
   context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  if (power) {
+    context.fillStyle = '#ffffff';
+    context.font = `${size / 2}px sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(POWER_UPS[power].icon, (x + 0.5) * size, (y + 0.5) * size);
+  }
   context.globalAlpha = 1;
+}
+
+function drawPiece(context, piece, ox, oy, size, alpha) {
+  const { shape, power } = piece;
+  for (let r = 0; r < shape.length; r++)
+    for (let c = 0; c < shape[r].length; c++)
+      drawBlock(context, ox + c, oy + r, shape[r][c], size, alpha, power);
 }
 
 function drawGrid() {
@@ -213,16 +266,10 @@ function draw() {
   if (gameOver) return; // la ficha actual no cupo: no dibujarla
 
   // ghost
-  const gy = ghostY();
-  for (let r = 0; r < current.shape.length; r++)
-    for (let c = 0; c < current.shape[r].length; c++)
-      if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+  drawPiece(ctx, current, current.x, ghostY(), BLOCK, 0.2);
 
   // current piece
-  for (let r = 0; r < current.shape.length; r++)
-    for (let c = 0; c < current.shape[r].length; c++)
-      drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+  drawPiece(ctx, current, current.x, current.y, BLOCK);
 }
 
 function drawNext() {
@@ -231,9 +278,7 @@ function drawNext() {
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
-  for (let r = 0; r < shape.length; r++)
-    for (let c = 0; c < shape[r].length; c++)
-      drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
+  drawPiece(nextCtx, next, offX, offY, NB);
 }
 
 function endGame() {
@@ -286,7 +331,8 @@ function init() {
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
-  next = randomPiece();
+  pendingPowerUps = 0;
+  next = nextPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
