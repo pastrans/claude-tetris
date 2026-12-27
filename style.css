@@ -213,3 +213,177 @@ kbd {
 #theme-btn:hover {
   border-color: var(--accent);
 }
+
+/* ---- Skins ---- */
+/* Retro usa las variables de :root. El resto combina data-theme y data-skin para
+   tener más especificidad que :root[data-theme="light"]. */
+.panel {
+  gap: 10px; /* hueco para el selector sin superar el alto del tablero */
+}
+
+.controls ul {
+  gap: 3px;
+}
+
+.value {
+  line-height: 1;
+}
+
+#skin-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  /* por encima del overlay, para cambiar de skin en pausa y game over */
+  position: relative;
+  z-index: 1;
+}
+
+#skin-picker button {
+  background: var(--canvas-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 0;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#skin-picker button:hover {
+  border-color: var(--accent);
+}
+
+#skin-picker button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--btn-text);
+  font-weight: 700;
+}
+
+#theme-btn:disabled {
+  opacity: 0.45;
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
+/* Neon: igual en ambos temas, siempre con fondo negro */
+:root[data-theme][data-skin="neon"] {
+  --bg: #000000;
+  --text: #e6fbff;
+  --accent: #00f0ff;
+  --accent-hover: #8cf8ff;
+  --danger: #ff2d78;
+  --border: #0a5a66;
+  --canvas-bg: #000000;
+  --grid: #14262b;
+  --label: #c44dff;
+  --muted: #8fb3bb;
+  --kbd-bg: #0a0a14;
+  --kbd-border: #7a2fa0;
+  --kbd-text: #e0b8ff;
+  --overlay-bg: rgba(0, 0, 0, 0.75);
+  --btn-text: #000000;
+  --shadow: rgba(0, 240, 255, 0.35);
+}
+
+:root[data-skin="neon"] :is(.title, .value, #overlay-title) {
+  text-shadow: 0 0 12px currentColor;
+}
+
+/* Pastel */
+:root[data-theme="dark"][data-skin="pastel"] {
+  --bg: #2b2738;
+  --text: #f1eaf7;
+  --accent: #f5b8d0;
+  --accent-hover: #fbd3e2;
+  --danger: #f7a8a8;
+  --border: #4d4663;
+  --canvas-bg: #363147;
+  --grid: #423c55;
+  --label: #a99fc4;
+  --muted: #bdb4d1;
+  --kbd-bg: #443d59;
+  --kbd-border: #62597d;
+  --kbd-text: #e2d9f0;
+  --overlay-bg: rgba(43, 39, 56, 0.78);
+  --btn-text: #2b2738;
+  --shadow: rgba(20, 15, 35, 0.4);
+}
+
+:root[data-theme="light"][data-skin="pastel"] {
+  --bg: #fdf0f5;
+  --text: #4a3f5c;
+  --accent: #a34a78;
+  --accent-hover: #bb6490;
+  --danger: #c2485f;
+  --border: #e6cfe0;
+  --canvas-bg: #fffafc;
+  --grid: #f3e3ec;
+  --label: #7d6a94;
+  --muted: #6e6080;
+  --kbd-bg: #f6e4f0;
+  --kbd-border: #dcc0d6;
+  --kbd-text: #5a4a70;
+  --overlay-bg: rgba(253, 240, 245, 0.8);
+  --btn-text: #ffffff;
+  --shadow: rgba(163, 74, 120, 0.18);
+}
+
+:root[data-skin="pastel"] :is(#board, #next-canvas, .overlay) {
+  border-radius: 12px;
+}
+
+:root[data-skin="pastel"] :is(button, kbd) {
+  border-radius: 10px;
+}
+
+/* Pixel art */
+:root[data-theme="dark"][data-skin="pixel"] {
+  --bg: #1a1c2c;
+  --text: #f4f4f4;
+  --accent: #ffcd75;
+  --accent-hover: #ffe0a8;
+  --danger: #ff6b6b;
+  --border: #566c86;
+  --canvas-bg: #10121e;
+  --grid: #20243a;
+  --label: #94b0c2;
+  --muted: #a8b8c8;
+  --kbd-bg: #333c57;
+  --kbd-border: #566c86;
+  --kbd-text: #f4f4f4;
+  --overlay-bg: rgba(26, 28, 44, 0.8);
+  --btn-text: #1a1c2c;
+  --shadow: rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme="light"][data-skin="pixel"] {
+  --bg: #d9e0b4;
+  --text: #22301a;
+  --accent: #38591f;
+  --accent-hover: #4d7630;
+  --danger: #a32a1c;
+  --border: #6b7f45;
+  --canvas-bg: #eef2d2;
+  --grid: #d6deb2;
+  --label: #4d6130;
+  --muted: #46562f;
+  --kbd-bg: #c5cf98;
+  --kbd-border: #6b7f45;
+  --kbd-text: #22301a;
+  --overlay-bg: rgba(217, 224, 180, 0.82);
+  --btn-text: #f4f8dc;
+  --shadow: rgba(34, 48, 26, 0.25);
+}
+
+:root[data-skin="pixel"] body {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+:root[data-skin="pixel"] :is(#board, #next-canvas, .overlay, button, kbd) {
+  border-radius: 0;
+}
+
+:root[data-skin="pixel"] :is(#board, #next-canvas) {
+  outline: 2px solid var(--border);
+}

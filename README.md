@@ -21,6 +21,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
     - [3. `game.js`](#3-gamejs)
+    - [4. `skins.js`](#4-skinsjs)
     - [Flujo del juego](#flujo-del-juego)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
@@ -43,6 +44,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Power-ups**: cada 10 líneas aparece una pieza especial que activa un efecto al fijarse. La primera es **Gravedad** (rosa, con `▼`): compacta todos los huecos del tablero, y las líneas que se completen se eliminan y puntúan.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Skins**: Retro, Neon, Pastel y Pixel art. Se cambian al momento desde el panel, incluso en pausa, y la elección se recuerda. Conviven con el tema claro/oscuro, salvo Neon, que siempre usa fondo negro.
 
 ---
 
@@ -91,7 +93,7 @@ Después abre `http://localhost:8000` en el navegador.
 
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+El juego se compone de cuatro archivos que cooperan:
 
 ### 1. `index.html`
 
@@ -119,6 +121,10 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Power-ups** (`POWER_UPS`): cada entrada define color, icono y una función `apply()` que modifica el tablero. Si se eliminan más de 4 líneas a la vez, se puntúan en grupos de 4 (`linePoints`).
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+
+### 4. `skins.js`
+
+Se carga antes de `game.js` y contiene el registro `SKINS`. Cada skin define su nombre visible, su paleta de 7 colores y la función `drawBlock()` que pinta una celda. Neon, Pastel y Pixel art dibujan cada bloque una sola vez en un canvas auxiliar y después lo copian, para no recalcular el brillo o la textura en cada frame. Los colores del resto de la página están al final de `style.css`, por `data-skin`.
 
 ### Flujo del juego
 
@@ -165,6 +171,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
+├── skins.js        # Skins: paletas y dibujo de los bloques
 ├── game.js         # Toda la lógica del Tetris (~300 líneas)
 └── README.md
 ```
@@ -180,7 +187,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `SKINS`        | Paletas y dibujo de bloques (`skins.js`) | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 | `POWER_UP_EVERY` | Líneas eliminadas entre power-ups      | `10`                  |
