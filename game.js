@@ -276,7 +276,7 @@ function draw() {
   if (gameOver) return; // la ficha actual no cupo: no dibujarla
 
   // ghost
-  drawPiece(ctx, current, current.x, ghostY(), BLOCK, 0.2);
+  drawPiece(ctx, current, current.x, ghostY(), BLOCK, skin.ghostAlpha ?? 0.2);
 
   // current piece
   drawPiece(ctx, current, current.x, current.y, BLOCK);

@@ -4,6 +4,7 @@
 //   label:      texto del botón del selector
 //   colors:     paleta por tipo de pieza; índice 0 null y 1-7 alineados con PIECES
 //   drawBlock:  (context, px, py, size, color) pinta una celda con su esquina en px, py
+//   ghostAlpha: opacidad de la pieza fantasma (opcional, 0.2 por defecto)
 //   forcesDark: true si ignora el tema claro/oscuro (opcional)
 // Los colores de la página de cada skin están al final de style.css.
 
@@ -130,12 +131,14 @@ const SKINS = {
     label: 'Neon',
     colors: [null, '#00f0ff', '#fff200', '#c44dff', '#39ff14', '#ff3131', '#4d7cff', '#ff9100'],
     drawBlock: cachedBlock(0.5, paintNeonBlock),
+    ghostAlpha: 0.35,
     forcesDark: true,
   },
   pastel: {
     label: 'Pastel',
     colors: [null, '#8fdadd', '#f7dc8c', '#cdb0ea', '#a9dfae', '#f7a8a8', '#a3bff5', '#fbc49a'],
     drawBlock: cachedBlock(0, paintPastelBlock),
+    ghostAlpha: 0.45,
   },
   pixel: {
     label: 'Pixel art',
