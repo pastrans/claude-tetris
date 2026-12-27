@@ -47,6 +47,7 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-btn');
+const playBtn = document.getElementById('play-btn');
 
 let gridColor = '#22222e';
 
@@ -64,6 +65,7 @@ function loadTheme() {
 }
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, pendingPowerUps;
+let combo, maxCombo; // fijados consecutivos que eliminan líneas
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -187,12 +189,16 @@ function softDrop() {
 }
 
 function lockPiece() {
+  const linesBefore = lines;
   merge();
   clearLines();
   if (current.power) {
     POWER_UPS[current.power].apply();
     clearLines();
   }
+  // antes de spawn(), que puede terminar la partida
+  combo = lines > linesBefore ? combo + 1 : 0;
+  maxCombo = Math.max(maxCombo, combo);
   spawn();
 }
 
@@ -288,6 +294,7 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  showGameOverRecords({ score, lines, level, combo: maxCombo });
 }
 
 function togglePause() {
@@ -321,6 +328,16 @@ function loop(ts) {
   animId = requestAnimationFrame(loop);
 }
 
+// sin partida: gameOver = true bloquea el teclado y la pausa hasta init()
+function showStartScreen() {
+  board = createBoard();
+  gameOver = true;
+  draw();
+  renderStartRecords();
+  startScreen.classList.remove('hidden');
+  playBtn.focus();
+}
+
 function init() {
   board = createBoard();
   score = 0;
@@ -332,6 +349,9 @@ function init() {
   dropAccum = 0;
   lastTime = performance.now();
   pendingPowerUps = 0;
+  combo = 0;
+  maxCombo = 0;
+  closeRecords();
   next = nextPiece();
   spawn();
   updateHUD();
@@ -366,6 +386,7 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+playBtn.addEventListener('click', init);
 
 themeBtn.addEventListener('click', () => {
   setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
@@ -375,4 +396,4 @@ themeBtn.addEventListener('click', () => {
 
 loadTheme();
 
-init();
+showStartScreen();

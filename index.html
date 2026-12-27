@@ -45,16 +45,34 @@
         <button id="theme-btn" type="button" aria-label="Cambiar tema">Tema claro</button>
       </aside>
 
+      <div id="start-screen" class="overlay hidden">
+        <div class="overlay-box records-box">
+          <h2 class="records-title">MEJORES PUNTUACIONES</h2>
+          <div id="start-records"></div>
+          <button id="play-btn" type="button">Jugar</button>
+          <button id="reset-records-btn" type="button">Borrar records</button>
+        </div>
+      </div>
+
       <div id="overlay" class="overlay hidden">
         <div class="overlay-box">
           <p id="overlay-title">GAME OVER</p>
           <p id="overlay-score"></p>
+          <div id="game-over-panel" class="records-box" hidden>
+            <p id="record-notice" role="status"></p>
+            <form id="record-form" autocomplete="off">
+              <input id="record-name" type="text" maxlength="12" placeholder="Tu nombre" aria-label="Tu nombre" />
+              <button id="save-record-btn" type="submit">Guardar</button>
+            </form>
+            <div id="game-over-records"></div>
+          </div>
           <button id="restart-btn">Reiniciar</button>
         </div>
       </div>
     </div>
   </div>
 
+  <script src="records.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
