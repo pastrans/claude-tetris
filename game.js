@@ -4,17 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - pale blue
-  '#ffb74d', // L - orange
-];
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -56,13 +45,19 @@ const backBtn = document.getElementById('back-btn');
 const startLevelSelect = document.getElementById('start-level');
 const themeBtn = document.getElementById('theme-btn');
 const playBtn = document.getElementById('play-btn');
+const skinPicker = document.getElementById('skin-picker');
 
 let gridColor = '#22222e';
+let skin = SKINS[DEFAULT_SKIN];
+
+function updateGridColor() {
+  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
+}
 
 function setTheme(name) {
   document.documentElement.dataset.theme = name;
   themeBtn.textContent = name === 'dark' ? 'Tema claro' : 'Tema oscuro';
-  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
+  updateGridColor();
   try { localStorage.setItem('theme', name); } catch (e) {}
 }
 
@@ -70,6 +65,25 @@ function loadTheme() {
   let saved = null;
   try { saved = localStorage.getItem('theme'); } catch (e) {}
   setTheme(saved === 'light' ? 'light' : 'dark');
+}
+
+function setSkin(name) {
+  if (!Object.keys(SKINS).includes(name)) name = DEFAULT_SKIN;
+  skin = SKINS[name];
+  document.documentElement.dataset.skin = name;
+  themeBtn.disabled = Boolean(skin.forcesDark);
+  for (const btn of skinPicker.children) btn.setAttribute('aria-pressed', btn.dataset.name === name);
+  updateGridColor();
+  try { localStorage.setItem('skin', name); } catch (e) {}
+  // al cargar aún no hay tablero, y puede haberlo sin pieza actual ni siguiente
+  if (board && (current || gameOver)) draw();
+  if (next) drawNext();
+}
+
+function loadSkin() {
+  let saved = null;
+  try { saved = localStorage.getItem('skin'); } catch (e) {}
+  setSkin(saved);
 }
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, pendingPowerUps, baseLevel;
@@ -237,13 +251,9 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha, power) {
   if (!colorIndex) return;
-  const color = power ? POWER_UPS[power].color : COLORS[colorIndex];
+  const color = power ? POWER_UPS[power].color : skin.colors[colorIndex];
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  skin.drawBlock(context, x * size, y * size, size, color);
   if (power) {
     context.fillStyle = '#ffffff';
     context.font = `${size / 2}px sans-serif`;
@@ -290,7 +300,7 @@ function draw() {
   if (gameOver) return; // la ficha actual no cupo: no dibujarla
 
   // ghost
-  drawPiece(ctx, current, current.x, ghostY(), BLOCK, 0.2);
+  drawPiece(ctx, current, current.x, ghostY(), BLOCK, skin.ghostAlpha ?? 0.2);
 
   // current piece
   drawPiece(ctx, current, current.x, current.y, BLOCK);
@@ -458,6 +468,19 @@ themeBtn.addEventListener('click', () => {
   if (paused || gameOver) draw();
 });
 
+for (const [name, { label }] of Object.entries(SKINS)) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = label;
+  btn.dataset.name = name;
+  btn.addEventListener('click', () => {
+    setSkin(name);
+    btn.blur(); // evita que Space reactive el botón
+  });
+  skinPicker.append(btn);
+}
+
+loadSkin();
 loadTheme();
 
 showStartScreen();

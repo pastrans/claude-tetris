@@ -22,6 +22,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [2. `style.css`](#2-stylecss)
     - [3. `game.js`](#3-gamejs)
     - [4. `records.js`](#4-recordsjs)
+    - [5. `skins.js`](#5-skinsjs)
     - [Flujo del juego](#flujo-del-juego)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
@@ -47,6 +48,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Game Over** con opción de reinicio.
 - **Pantalla de inicio** con la tabla de records.
 - **Records locales**: las 5 mejores puntuaciones con nombre, el mejor combo y las líneas máximas en una partida. Se guardan en el navegador (`localStorage`) y se pueden borrar desde la pantalla de inicio.
+- **Skins**: Retro, Neon, Pastel y Pixel art. Se cambian al momento desde el panel, incluso en pausa, y la elección se recuerda. Conviven con el tema claro/oscuro, salvo Neon, que siempre usa fondo negro.
 
 ---
 
@@ -123,7 +125,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Power-ups** (`POWER_UPS`): cada entrada define color, icono y una función `apply()` que modifica el tablero. Si se eliminan más de 4 líneas a la vez, se puntúan en grupos de 4 (`linePoints`).
 - **Nivel y velocidad**: el nivel es el inicial de la partida más uno por cada 10 líneas; la velocidad de caída se calcula en `dropIntervalFor()` como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2` (cada skin puede cambiarlo con `ghostAlpha`).
 
 ### 4. `records.js`
 
@@ -134,6 +136,10 @@ Se carga antes que `game.js` y guarda los records en la clave `tetris-records` d
 - **Líneas máximas**: la mayor cantidad de líneas en una partida.
 - Las dos marcas se actualizan en cada game over. Reiniciar una partida a medias no registra nada.
 - Si los datos están dañados o `localStorage` está bloqueado, el juego sigue funcionando.
+
+### 5. `skins.js`
+
+Se carga antes de `game.js` y contiene el registro `SKINS`. Cada skin define su nombre visible, su paleta de 7 colores y la función `drawBlock()` que pinta una celda. Neon, Pastel y Pixel art dibujan cada bloque una sola vez en un canvas auxiliar y después lo copian, para no recalcular el brillo o la textura en cada frame. Los colores del resto de la página están al final de `style.css`, por `data-skin`.
 
 ### Flujo del juego
 
@@ -184,6 +190,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
 ├── records.js      # Records en localStorage y su interfaz
+├── skins.js        # Skins: paletas y dibujo de los bloques
 ├── game.js         # Toda la lógica del Tetris (~300 líneas)
 └── README.md
 ```
@@ -199,7 +206,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `SKINS`        | Paletas y dibujo de bloques (`skins.js`) | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropIntervalFor()` | Velocidad de caída en ms según el nivel | `1000` en el nivel 1 |
 | `POWER_UP_EVERY` | Líneas eliminadas entre power-ups      | `10`                  |
